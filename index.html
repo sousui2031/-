@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>スマホビンゴカード</title>
+  <style>
+    :root {
+      --bg: #c83e2b;
+      --bg-deep: #9e2b1b;
+      --card-bg: #7f1f12;
+      --cell-bg: #fffdf9;
+      --cell-text: #2b120d;
+      --marked-bg: #4a140d;
+      --marked-text: #c9a6a0;
+      --accent: #ffe082;
+      --bingo: #ffd54f;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: linear-gradient(180deg, #d44531 0%, var(--bg) 55%, var(--bg-deep) 100%);
+      color: #fffaf5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 420px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin: 0;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+
+    .status {
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: var(--bg-deep);
+      color: #fff5eb;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .status.reach {
+      background: #ff8f00;
+      color: #1f0d09;
+      border-color: transparent;
+    }
+
+    .status.bingo {
+      background: var(--bingo);
+      color: #2b120d;
+      border-color: transparent;
+    }
+
+    .bingo-board {
+      background: var(--card-bg);
+      padding: 10px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 235, 215, 0.22);
+      box-shadow: 0 10px 25px rgba(58, 10, 4, 0.4);
+    }
+
+    .bingo-header {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-bottom: 6px;
+      text-align: center;
+      font-weight: 800;
+      color: var(--accent);
+      font-size: 1.1rem;
+    }
+
+    .bingo-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .cell {
+      aspect-ratio: 1 / 1;
+      border: none;
+      border-radius: 10px;
+      background: var(--cell-bg);
+      color: var(--cell-text);
+      font-size: 1.25rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.08s ease, background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+      box-shadow: 0 3px 0 #d9c3b8;
+    }
+
+    .cell:active {
+      transform: scale(0.95);
+    }
+
+    /* 開いて暗くなった状態（元に戻せない） */
+    .cell.marked {
+      background: var(--marked-bg);
+      color: var(--marked-text);
+      opacity: 0.72;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5);
+      transform: translateY(1px);
+      cursor: default;
+    }
+
+    .cell.marked:active {
+      transform: translateY(1px);
+    }
+
+    .cell.free {
+      background: #ffe082;
+      color: #4e1a0b;
+      font-size: 0.8rem;
+      font-weight: 800;
+      box-shadow: 0 3px 0 #d4ad3f;
+    }
+
+    .cell.free.marked {
+      background: #5c240c;
+      color: #ffd54f;
+      opacity: 0.88;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5);
+    }
+
+    .hint {
+      margin-top: 14px;
+      font-size: 0.8rem;
+      color: #ffe8d6;
+      line-height: 1.55;
+      opacity: 0.92;
+    }
+
+    /* 確認ウィンドウ */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    .modal {
+      background: #fffdf9;
+      color: #2b120d;
+      border-radius: 16px;
+      padding: 20px;
+      width: 100%;
+      max-width: 320px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .modal-number {
+      font-size: 3rem;
+      font-weight: 800;
+      margin: 8px 0 4px;
+      color: #9e2b1b;
+    }
+
+    .modal-text {
+      font-size: 0.95rem;
+      margin: 0 0 16px;
+    }
+
+    .modal-buttons {
+      display: flex;
+      gap: 10px;
+    }
+
+    .modal-buttons button {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-cancel {
+      background: #e8dcd6;
+      color: #2b120d;
+    }
+
+    .btn-ok {
+      background: #c83e2b;
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1 class="title">ビンゴカード</h1>
+      <div id="statusBadge" class="status">挑戦中</div>
+    </div>
+
+    <div class="bingo-board">
+      <div class="bingo-header">
+        <div>B</div><div>I</div><div>N</div><div>G</div><div>O</div>
+      </div>
+      <div id="grid" class="bingo-grid"></div>
+    </div>
+
+    <p class="hint">
+      出た数字をタップして「OK」を押すと開きます。一度開いた番号は元に戻せません。中央のFREEは最初から開いています。カードは固定され再作成はできません。
+    </p>
+  </div>
+
+  <div id="modalOverlay" class="modal-overlay">
+    <div class="modal">
+      <div id="modalNumber" class="modal-number"></div>
+      <p id="modalText" class="modal-text"></p>
+      <div class="modal-buttons">
+        <button type="button" id="btnCancel" class="btn-cancel">キャンセル</button>
+        <button type="button" id="btnOk" class="btn-ok">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "bingo_card_state_locked_v1";
+    const gridEl = document.getElementById("grid");
+    const statusEl = document.getElementById("statusBadge");
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // B:1-15, I:16-30, N:31-45, G:46-60, O:61-75 の標準5x5カード生成
+    function generateCard() {
+      const cols = [];
+      for (let c = 0; c < 5; c++) {
+        const start = c * 15 + 1;
+        const pool = Array.from({ length: 15 }, (_, idx) => start + idx);
+        cols.push(shuffle(pool).slice(0, 5));
+      }
+
+      const cells = [];
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const isFree = r === 2 && c === 2;
+          cells.push({
+            value: isFree ? "FREE" : cols[c][r],
+            marked: isFree,
+            free: isFree
+          });
+        }
+      }
+      return cells;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length === 25) return parsed;
+      } catch (e) {
+        // 保存データ破損時は新規作成
+      }
+      return null;
+    }
+
+    function saveState(cells) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cells));
+      } catch (e) {
+        // ストレージ制限時は無視
+      }
+    }
+
+    function evaluateBingo(cells) {
+      let bingos = 0;
+      let reaches = 0;
+
+      const lines = [];
+      // 横5列
+      for (let r = 0; r < 5; r++) {
+        lines.push([0, 1, 2, 3, 4].map((c) => r * 5 + c));
+      }
+      // 縦5列
+      for (let c = 0; c < 5; c++) {
+        lines.push([0, 1, 2, 3, 4].map((r) => r * 5 + c));
+      }
+      // 斜め2列
+      lines.push([0, 6, 12, 18, 24]);
+      lines.push([4, 8, 12, 16, 20]);
+
+      for (const line of lines) {
+        const markedCount = line.filter((idx) => cells[idx].marked).length;
+        if (markedCount === 5) {
+          bingos++;
+        } else if (markedCount === 4) {
+          reaches++;
+        }
+      }
+
+      return { bingos, reaches };
+    }
+
+    function updateStatus(cells) {
+      const { bingos, reaches } = evaluateBingo(cells);
+      statusEl.className = "status";
+      if (bingos > 0) {
+        statusEl.classList.add("bingo");
+        statusEl.textContent = bingos > 1 ? `BINGO! (${bingos}列)` : "BINGO!";
+      } else if (reaches > 0) {
+        statusEl.classList.add("reach");
+        statusEl.textContent = reaches > 1 ? `リーチ (${reaches}列)` : "リーチ！";
+      } else {
+        statusEl.textContent = "挑戦中";
+      }
+    }
+
+    let cells = loadState() || generateCard();
+    saveState(cells);
+
+    // 確認ウィンドウ
+    const overlayEl = document.getElementById("modalOverlay");
+    const modalNumberEl = document.getElementById("modalNumber");
+    const modalTextEl = document.getElementById("modalText");
+    let pendingCell = null;
+
+    function openConfirm(cell) {
+      pendingCell = cell;
+      modalNumberEl.textContent = cell.value;
+      modalTextEl.textContent = "この番号で合っていますか？";
+      overlayEl.classList.add("show");
+    }
+
+    function closeConfirm() {
+      overlayEl.classList.remove("show");
+      pendingCell = null;
+    }
+
+    document.getElementById("btnOk").addEventListener("click", () => {
+      if (pendingCell && !pendingCell.marked) {
+        pendingCell.marked = true;
+        saveState(cells);
+        render();
+      }
+      closeConfirm();
+    });
+
+    document.getElementById("btnCancel").addEventListener("click", closeConfirm);
+
+    overlayEl.addEventListener("click", (e) => {
+      if (e.target === overlayEl) closeConfirm();
+    });
+
+    function render() {
+      gridEl.innerHTML = "";
+      cells.forEach((cell) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cell";
+        if (cell.free) btn.classList.add("free");
+        if (cell.marked) btn.classList.add("marked");
+        btn.textContent = cell.value;
+        btn.setAttribute("aria-pressed", String(cell.marked));
+
+        btn.addEventListener("click", () => {
+          if (cell.marked) return; // 開いた番号は元に戻せない
+          openConfirm(cell);
+        });
+
+        gridEl.appendChild(btn);
+      });
+      updateStatus(cells);
+    }
+
+    render();
+  </script>
+</body>
+</html>
